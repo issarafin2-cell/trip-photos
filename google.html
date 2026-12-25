@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>เชื่อม Google Drive</title>
+<script src="config.js"></script>
+<style>:root{color-scheme:light dark}body{font:17px system-ui,sans-serif;max-width:480px;margin:auto;padding:32px 16px;line-height:1.6}a{display:block;text-align:center;background:#0f766e;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:700}[hidden]{display:none}</style>
+</head>
+<body>
+<h1>เชื่อม Google Drive</h1>
+<p id="msg" role="status">กำลังเชื่อม…</p>
+<a id="back" hidden>กลับไป LINE</a>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), msg = document.getElementById('msg'), back = document.getElementById('back');
+  history.replaceState(null, '', location.pathname);
+  back.href = 'https://liff.line.me/' + LIFF_ID;
+  try {
+    if (!q.get('code')) throw new Error('ยังไม่ได้อนุญาต กลับไปกดเชื่อมใหม่ใน LINE');
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'google', code: q.get('code'), state: q.get('state') }) });
+    const r = await res.json();
+    if (r.error) throw new Error(r.error);
+    msg.textContent = 'เชื่อมกับ ' + r.email + ' แล้ว กลับไปสร้างทริปใน LINE ได้เลย';
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+  back.hidden = false;
+})();
+</script>
+</body>
+</html>
