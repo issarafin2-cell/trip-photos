@@ -28,6 +28,8 @@ progress{width:100%}
 .grid a{position:relative;aspect-ratio:1;background:var(--card);border-radius:6px;overflow:hidden;display:grid;place-items:center;color:var(--mute);text-decoration:none;font-size:13px}
 .grid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .grid .wait img{opacity:.45}
+dialog{max-width:340px;border:0;border-radius:16px;padding:20px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 8px;font-size:19px}dialog p,dialog ol{margin:0 0 10px}dialog ol{padding-left:22px}dialog li{margin:4px 0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -53,11 +55,22 @@ progress{width:100%}
     <div id="queue" class="grid"></div>
   </div>
   <div class="row"><button id="invite" class="plain">ชวนเพื่อน</button><a id="folder" class="plain" target="_blank" rel="noopener">เปิดใน Drive</a><button id="sort" class="plain">จัดโฟลเดอร์</button></div>
-  <p class="mute">iPhone: ตอนเลือกรูปกด Options แล้วเปิด Location เพื่อให้แยกสถานที่ได้</p>
+  <p class="mute">กด ✓ ครั้งเดียวแล้วรอ ระหว่างอัปกดเลือกเพิ่มได้ <a id="how" href="#" hidden>iPhone ช้าหรือค้างตอนกด ✓?</a></p>
 </section>
 <p id="msg" role="status"></p>
 <div id="list"></div>
 </main>
+<dialog id="tip" aria-labelledby="tipTitle">
+  <h2 id="tipTitle">ตั้งครั้งเดียว จะได้ไม่ค้าง</h2>
+  <p>ปกติ iPhone จะแปลงไฟล์ก่อนส่ง หน้าเลือกรูปเลยนิ่งนาน และวิดีโอโดนลดคุณภาพ</p>
+  <ol>
+    <li>ในหน้าเลือกรูป กดปุ่ม <b>มุมซ้ายล่าง</b></li>
+    <li>กด <b>ตัวเลือก</b> (Options)</li>
+    <li>เปิด <b>ตำแหน่งที่ตั้ง</b> และเลือกรูปแบบ <b>ปัจจุบัน</b> (Current)</li>
+  </ol>
+  <p>กด ✓ แล้วมีวงกลมหมุนบนรูป แปลว่ากำลังเตรียม ไม่ต้องกดซ้ำ</p>
+  <button id="tipGo">เข้าใจแล้ว เลือกรูป</button>
+</dialog>
 <script>
 const GAP_MIN = 45, GAP_M = 200;
 
@@ -128,11 +141,22 @@ function typeOf(f) {
   return { heic: 'image/heic', heif: 'image/heif', mov: 'video/quicktime', mp4: 'video/mp4' }[ext] || f.type;
 }
 
+// exifr ไม่รับ HEIC จาก iPhone รุ่นใหม่ที่กล่อง ftyp ยาวเกิน 50 ไบต์
+// จึงย่อกล่องนั้นแล้วเติมกล่องว่างให้ยาวเท่าเดิม ตำแหน่งข้อมูลอื่นไม่ขยับ (ใช้เฉพาะตอนอ่าน ไฟล์ที่อัปไม่ถูกแก้)
+async function forExif(f) {
+  const h = new DataView(await f.slice(0, 12).arrayBuffer());
+  const n = h.byteLength === 12 && h.getUint32(4) === 0x66747970 ? h.getUint32(0) : 0;
+  if (n <= 50 || n > 4096) return f;
+  const v = new DataView(new ArrayBuffer(n));
+  [24, 0x66747970, 0x68656963, 0, 0x6d696631, 0x68656963, n - 24, 0x66726565].forEach((x, i) => v.setUint32(i * 4, x));
+  return new Blob([v, f.slice(n)]);
+}
+
 async function readInfo(f) {
   const info = { name: f.name, size: f.size, type: typeOf(f), t: f.lastModified, lat: null, lon: null, thumb: null };
   if (!info.type.startsWith('image/')) return info;
   try {
-    const x = await exifr.parse(f) || {};
+    const x = await exifr.parse(await forExif(f)) || {};
     if (+x.DateTimeOriginal) info.t = +x.DateTimeOriginal;
     if (Number.isFinite(x.latitude) && Number.isFinite(x.longitude)) { info.lat = x.latitude; info.lon = x.longitude; }
   } catch (e) {}
@@ -193,14 +217,40 @@ async function uploadOriginal(id, f, onBytes) {
 
 function lockUi(on) { for (const id of ['pick', 'back', 'sort']) $(id).disabled = on; }
 
+// เลือกเพิ่มระหว่างอัปได้ ชุดใหม่ต่อคิวรอชุดก่อนหน้า
+let waiting = [];
+const more = () => waiting.length ? `\nต่อคิวอีก ${waiting.length} ไฟล์` : '';
 async function upload(files) {
-  if (busy) return;
+  waiting.push(...files);
+  if (busy) return say(`รับเพิ่มอีก ${files.length} ไฟล์แล้ว ✓ จะอัปต่อจากชุดนี้`);
   busy = true;
   lockUi(true);
+  $('pick').disabled = false;
+  $('pick').textContent = 'เลือกเพิ่ม';
+  const sum = { ok: 0, skip: 0, bad: [] };
+  let lock;
+  try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  try {
+    while (waiting.length) await uploadBatch(waiting.splice(0), sum);
+  } finally {
+    if (lock) lock.release().catch(() => {});
+    busy = false;
+    lockUi(false);
+    $('pick').textContent = 'เลือกรูปหรือวิดีโอ';
+  }
+  const { ok, skip, bad } = sum;
+  say('');
+  $('bar').hidden = true;
+  if (!bad.length) $('queue').textContent = '';
+  card((bad.length ? '' : 'เสร็จแล้ว ✓ ') + `อัปครบ ${ok} · มีแล้วข้าม ${skip} · ไม่สำเร็จ ${bad.length}` +
+    (bad.length ? '\nเลือกชุดเดิมอีกครั้งเพื่ออัปต่อ\n' + bad.slice(0, 8).join('\n') : ''));
+}
+
+async function uploadBatch(files, sum) {
   const seen = new Set();
   files = files.filter(f => { const k = f.name + '|' + f.size; return !seen.has(k) && seen.add(k); });
-  const bad = [], todo = [], total = files.length;
-  let n = 0, skip = 0, ok = 0;
+  const todo = [], total = files.length;
+  let n = 0, ok = 0;
 
   // ขึ้นทันทีที่เลือกเสร็จ ก่อนเริ่มอ่านรูป
   card(`เลือกแล้ว ${total} ไฟล์ กำลังเตรียมรูป…`);
@@ -212,8 +262,6 @@ async function upload(files) {
     return { f, box, label: add(box, 'span', { textContent: 'รอ' }) };
   });
   $('card').scrollIntoView({ block: 'nearest' });
-  let lock;
-  try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
 
   await pool(items, 4, async x => {
     x.label.textContent = 'กำลังเตรียม';
@@ -221,10 +269,10 @@ async function upload(files) {
       const info = await readInfo(x.f);
       if (info.thumb) x.box.prepend(Object.assign(new Image(), { alt: '', src: 'data:image/jpeg;base64,' + info.thumb }));
       const r = await api('start', info);
-      if (r.skip) { skip++; x.label.textContent = 'มีแล้ว ✓'; } else { x.id = r.id; todo.push(x); x.label.textContent = 'รออัป'; }
+      if (r.skip) { sum.skip++; x.label.textContent = 'มีแล้ว ✓'; } else { x.id = r.id; todo.push(x); x.label.textContent = 'รออัป'; }
     } catch (e) { fail(x, e); }
     $('bar').value = ++n / total;
-    card(`เลือกแล้ว ${total} ไฟล์ เตรียมแล้ว ${n}/${total}`);
+    card(`เลือกแล้ว ${total} ไฟล์ เตรียมแล้ว ${n}/${total}` + more());
   });
   await refresh().catch(() => {});
 
@@ -232,7 +280,7 @@ async function upload(files) {
   const tick = () => {
     const part = [...sent.values()].reduce((a, b) => a + b, 0) / bytes;
     $('bar').value = part;
-    card(`กำลังอัป ${ok}/${todo.length} ไฟล์ (${Math.floor(part * 100)}%)\nอย่าเพิ่งปิดหน้านี้`);
+    card(`กำลังอัป ${ok}/${todo.length} ไฟล์ (${Math.floor(part * 100)}%)\nอย่าเพิ่งปิดหน้านี้` + more());
   };
   if (todo.length) tick();
   await pool(todo, 3, async x => {
@@ -243,22 +291,16 @@ async function upload(files) {
         tick();
       });
       ok++;
+      sum.ok++;
       x.label.textContent = 'เสร็จ ✓';
       tick();
     } catch (e) { fail(x, e); }
   });
 
-  if (lock) lock.release().catch(() => {});
   await refresh().catch(() => {});
-  busy = false;
-  lockUi(false);
-  $('bar').hidden = true;
-  if (!bad.length) $('queue').textContent = '';
-  card((bad.length ? '' : 'เสร็จแล้ว ✓ ') + `อัปครบ ${ok} · มีแล้วข้าม ${skip} · ไม่สำเร็จ ${bad.length}` +
-    (bad.length ? '\nเลือกชุดเดิมอีกครั้งเพื่ออัปต่อ\n' + bad.slice(0, 8).join('\n') : ''));
 
   function fail(x, e) {
-    bad.push(x.f.name + ': ' + e.message);
+    sum.bad.push(x.f.name + ': ' + e.message);
     x.label.textContent = 'ไม่สำเร็จ';
   }
 }
@@ -382,13 +424,20 @@ $('invite').onclick = () => {
   liff.openWindow({ url: 'https://line.me/R/share?text=' + encodeURIComponent(text) });
 };
 // ระหว่างที่มือถือเตรียมรูป (เช่นดึงจาก iCloud) เบราว์เซอร์ยังไม่บอกอะไร จึงขึ้นสถานะไว้ก่อน
-$('pick').onclick = () => {
+function openPicker() {
+  if (busy) return $('file').click();      // กำลังอัปอยู่ ไม่ทับสถานะเดิม
   card('กำลังรอรูปจากมือถือ…\nเลือกเสร็จแล้วรอสักครู่ ถ้าเลือกหลายรูปอาจใช้เวลาหน่อย');
   $('queue').textContent = '';
   $('bar').hidden = false;
   $('bar').removeAttribute('value');
   $('file').click();
-};
+}
+// iPhone แปลงไฟล์ก่อนส่งเป็นค่าเริ่มต้น เว็บสั่งปิดเองไม่ได้ จึงต้องบอกวิธีตั้ง
+const IOS = /iPhone|iPad/.test(navigator.userAgent);
+$('how').hidden = !IOS;
+$('how').onclick = e => { e.preventDefault(); $('tip').showModal(); };
+$('pick').onclick = () => { if (!IOS || store.get('tip')) openPicker(); else $('tip').showModal(); };
+$('tipGo').onclick = () => { store.set('tip', '1'); $('tip').close(); openPicker(); };
 $('file').addEventListener('cancel', () => { if (!busy) $('card').hidden = true; });
 
 // Google ไม่ให้ล็อกอินในเบราว์เซอร์ของ LINE จึงเปิดข้างนอก แล้วเช็กอีกครั้งตอนกลับมา
@@ -405,7 +454,7 @@ $('account').querySelector('a').onclick = e => { e.preventDefault(); run(connect
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && connecting && !trip) { connecting = false; run(showHome); }
 });
-$('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) upload(f); else $('card').hidden = true; };
+$('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) upload(f); else if (!busy) $('card').hidden = true; };
 window.addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
 
 run(async () => {
