@@ -2,81 +2,140 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>รูปทริป</title>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 <script src="config.js"></script>
+<link rel="icon" href="cat.svg">
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1c1a;--mute:#6b675f;--acc:#0f766e;--on:#fff;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#201f1d;--ink:#eee;--mute:#a19d94;--acc:#5eead4;--on:#141413}}
+:root{--bg:#fff;--soft:#f2f5f4;--line:#e3e8e6;--ink:#17211f;--mute:#5d6a66;--acc:#0f766e;--on:#fff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#111514;--soft:#1c2220;--line:#2b3330;--ink:#eef2f0;--mute:#9caaa5;--acc:#5eead4;--on:#0c1f1b}}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
-main{max-width:640px;margin:auto}h1{font-size:22px;margin:0 0 12px}h2{font-size:16px;margin:20px 0 6px}
-input,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--mute);background:var(--card);color:var(--ink)}
-button{background:var(--acc);color:var(--on);border:0;font-weight:700;margin-top:8px}button:disabled{opacity:.5}
-.plain{display:block;text-align:center;background:var(--card);color:var(--ink);border:1px solid var(--mute);border-radius:10px;padding:10px;font-weight:400;text-decoration:none;margin-top:8px}
-#back{width:auto;margin:0 0 12px}.row{display:flex;gap:8px}.row>*{flex:1}
-.trip{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);padding:14px;margin-top:8px}.trip small{display:block;color:var(--mute);font-weight:400}
-#card{background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:12px;margin-top:8px}
-#cardText{white-space:pre-line;font-weight:700}#queue{margin-top:8px;max-height:45vh;overflow:auto}
-#queue div{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg)}
-#queue span{position:absolute;inset:auto 0 0;padding:2px 4px;font-size:12px;text-align:center;background:#000b;color:#fff}
-#msg{white-space:pre-line;min-height:1.5em}.mute{color:var(--mute);font-size:14px}
-progress{width:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:20px 20px calc(110px + env(safe-area-inset-bottom))}
+h1{font-size:28px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+h2{font-size:20px;line-height:1.4;margin:0}
+p{margin:0}
+.mute{color:var(--mute);font-size:15px}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4}
+.btn{display:block;flex:1;min-height:54px;padding:12px 18px;border-radius:16px;background:var(--acc);color:var(--on);font-size:17px;font-weight:700}
+.quiet{background:var(--soft);color:var(--ink)}
+.bar{position:fixed;inset:auto 0 0;z-index:1;background:var(--bg);border-top:1px solid var(--line)}
+.bar>div{display:flex;gap:10px;max-width:560px;margin:auto;padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.bar .quiet{flex:0 0 auto}
+
+#hero{text-align:center;padding:12vh 8px 0}
+#hero img{width:132px;height:132px;border-radius:50%}
+#hero h1{margin:24px 0 8px}#hero p{color:var(--mute);max-width:310px;margin:auto}
+#trips{margin-top:12px}
+.trip{display:flex;align-items:center;width:100%;text-align:left;padding:16px 0;border-bottom:1px solid var(--line)}
+.trip span{flex:1;min-width:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.trip small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+.trip::after{content:"";width:9px;height:9px;margin:0 4px 0 12px;border:solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg)}
+#account,#note{margin-top:20px}#hero:not([hidden])~#account{text-align:center}a{color:var(--acc)}
+
+.top{display:flex;justify-content:space-between;margin:-8px -10px 8px}
+.top button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.top svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#more svg{stroke-width:3.5}
+#msg{white-space:pre-line;color:var(--mute);margin-top:12px}#msg:empty{display:none}
+#card{background:var(--soft);border-radius:18px;padding:16px;margin-top:16px}
+#cardText{font-weight:700;font-size:17px}#cardSub{white-space:pre-line;color:var(--mute);font-size:15px}
+progress{display:block;width:100%;height:6px;margin-top:12px;border:0;border-radius:3px;overflow:hidden;appearance:none;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--acc);border-radius:3px}progress::-moz-progress-bar{background:var(--acc)}
+progress:indeterminate{animation:wait 1.2s ease-in-out infinite alternate}
+@keyframes wait{from{opacity:1}to{opacity:.35}}
+#queue{margin-top:12px;max-height:40vh;overflow:auto}#queue:empty{display:none}
+#queue div{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--line)}
+#queue span{position:absolute;inset:auto 0 0;padding:2px 4px;font-size:12px;text-align:center;background:#000a;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.grid a{position:relative;aspect-ratio:1;background:var(--card);border-radius:6px;overflow:hidden;display:grid;place-items:center;color:var(--mute);text-decoration:none;font-size:13px}
 .grid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.grid .wait img{opacity:.45}
-dialog{max-width:340px;border:0;border-radius:16px;padding:20px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#000a}
-dialog h2{margin:0 0 8px;font-size:19px}dialog p,dialog ol{margin:0 0 10px}dialog ol{padding-left:22px}dialog li{margin:4px 0}
+.grid a{position:relative;aspect-ratio:1;background:var(--soft);border-radius:8px;overflow:hidden;display:grid;place-items:center;color:var(--mute);text-decoration:none;font-size:13px}
+.grid .wait img{opacity:.4}
+.grid .video::after{content:"";position:absolute;right:8px;bottom:8px;border:solid transparent;border-width:7px 0 7px 12px;border-left-color:#fff;filter:drop-shadow(0 0 2px #000)}
+.when{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:28px 0 8px;font-size:17px}
+.when small{color:var(--mute);font-weight:400;font-size:14px;white-space:nowrap}
+.empty{text-align:center;padding:16vh 0 0}.empty p{color:var(--mute)}
+
+dialog{width:100%;max-width:560px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+#make{margin:10vh auto auto;width:calc(100% - 32px);max-width:440px;border-radius:24px;padding:24px 20px 20px}
+#name{width:100%;margin:16px 0 12px;padding:14px 16px;font-size:17px;border:1px solid var(--mute);border-radius:14px;background:var(--bg)}
+dialog .btn{width:100%}
+#menu a,#menu button{display:block;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:17px;font-weight:700}
+#menu small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+#menu .btn{border:0;margin-top:16px;padding:12px;text-align:center}
+#tip p{color:var(--mute);margin-top:6px}#tip ol{margin:16px 0;padding-left:24px}#tip li{padding:5px 0 5px 4px}#tip .btn{margin-top:18px}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){progress:indeterminate{animation:none}}
 </style>
 </head>
 <body><main>
 <section id="home" hidden>
-  <h1>ทริปของฉัน</h1>
-  <div id="link" hidden>
-    <p>รูปจะเก็บใน Google Drive ของคุณเอง เชื่อมครั้งเดียวแล้วสร้างทริปได้เลย แอปเห็นเฉพาะไฟล์ที่แอปสร้าง</p>
-    <button id="connect">เชื่อม Google Drive</button>
-  </div>
-  <form id="new" hidden><input id="name" aria-label="ชื่อทริปใหม่" placeholder="ชื่อทริปใหม่ เช่น เชียงใหม่ ธ.ค." maxlength="60" autocomplete="off"><button>สร้างทริป</button></form>
+  <h1 id="homeTitle" hidden>ทริปของฉัน</h1>
+  <div id="hero" hidden><img src="cat.svg" alt=""><h1></h1><p></p></div>
   <div id="trips"></div>
+  <p id="note" class="mute" hidden>อยากสร้างทริปเอง ให้เชื่อม Google Drive ก่อน รูปจะเก็บใน Drive ของคุณ</p>
   <p id="account" class="mute" hidden><span></span> <a href="#">เปลี่ยนบัญชี</a></p>
+  <div class="bar" id="homeBar" hidden><div>
+    <button id="connect" class="btn">เชื่อม Google Drive</button>
+    <button id="add" class="btn">สร้างทริปใหม่</button>
+  </div></div>
 </section>
 <section id="app" hidden>
-  <button id="back" class="plain">‹ ทริปทั้งหมด</button>
+  <div class="top">
+    <button id="back" aria-label="ทริปทั้งหมด"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="more" aria-label="ตัวเลือกอื่น"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+  </div>
   <h1 id="title"></h1>
+  <p id="count" class="mute"></p>
   <input id="file" type="file" multiple accept="image/*,video/*" hidden>
-  <button id="pick">เลือกรูปหรือวิดีโอ</button>
   <div id="card" hidden>
-    <div id="cardText" role="status"></div>
+    <div role="status"><div id="cardText"></div><div id="cardSub"></div></div>
     <progress id="bar" max="1" aria-label="ความคืบหน้า"></progress>
     <div id="queue" class="grid"></div>
   </div>
-  <div class="row"><button id="invite" class="plain">ชวนเพื่อน</button><a id="folder" class="plain" target="_blank" rel="noopener">เปิดใน Drive</a><button id="sort" class="plain">จัดโฟลเดอร์</button></div>
-  <p class="mute">กด ✓ ครั้งเดียวแล้วรอ ระหว่างอัปกดเลือกเพิ่มได้ <a id="how" href="#" hidden>iPhone ช้าหรือค้างตอนกด ✓?</a></p>
+  <div class="bar"><div>
+    <button id="invite" class="btn quiet">ชวนเพื่อน</button>
+    <button id="pick" class="btn">เลือกรูปหรือวิดีโอ</button>
+  </div></div>
 </section>
 <p id="msg" role="status"></p>
 <div id="list"></div>
 </main>
+<dialog id="make" aria-labelledby="makeTitle">
+  <form id="new">
+    <h2 id="makeTitle">ทริปนี้ชื่ออะไร</h2>
+    <input id="name" aria-label="ชื่อทริป" placeholder="เช่น เชียงใหม่ ธ.ค." maxlength="60" autocomplete="off">
+    <button class="btn">สร้างทริป</button>
+  </form>
+</dialog>
+<dialog id="menu" aria-label="ตัวเลือกอื่น">
+  <a id="folder" target="_blank" rel="noopener">เปิดใน Google Drive<small>ดูและดาวน์โหลดไฟล์ต้นฉบับ</small></a>
+  <button id="sort">จัดรูปเป็นโฟลเดอร์<small>แยกตามเวลาและสถานที่ใน Drive</small></button>
+  <button id="how">iPhone ช้าหรือค้างตอนกด ✓<small>ตั้งค่าครั้งเดียวก็หาย</small></button>
+  <button id="menuClose" class="btn quiet">ปิด</button>
+</dialog>
 <dialog id="tip" aria-labelledby="tipTitle">
   <h2 id="tipTitle">ตั้งครั้งเดียว จะได้ไม่ค้าง</h2>
-  <p>ปกติ iPhone จะแปลงไฟล์ก่อนส่ง หน้าเลือกรูปเลยนิ่งนาน และวิดีโอโดนลดคุณภาพ</p>
+  <p>ปกติ iPhone จะแปลงไฟล์ก่อนส่ง เลยนิ่งนานและวิดีโอไม่ชัดเท่าเดิม</p>
   <ol>
     <li>ในหน้าเลือกรูป กดปุ่ม <b>มุมซ้ายล่าง</b></li>
     <li>กด <b>ตัวเลือก</b> (Options)</li>
     <li>เปิด <b>ตำแหน่งที่ตั้ง</b> และเลือกรูปแบบ <b>ปัจจุบัน</b> (Current)</li>
   </ol>
-  <p>กด ✓ แล้วมีวงกลมหมุนบนรูป แปลว่ากำลังเตรียม ไม่ต้องกดซ้ำ</p>
-  <button id="tipGo">เข้าใจแล้ว เลือกรูป</button>
+  <p>เลือกเสร็จกด ✓ ครั้งเดียว ถ้ามีวงกลมหมุนบนรูปแปลว่ากำลังเตรียม รอได้เลย</p>
+  <button id="tipGo" class="btn">เข้าใจแล้ว เลือกรูป</button>
 </dialog>
 <script>
 const GAP_MIN = 45, GAP_M = 200;
 
 const $ = id => document.getElementById(id);
 const say = t => { $('msg').textContent = t; };
-const card = t => { $('card').hidden = false; $('cardText').textContent = t; };
+// บรรทัดแรกเป็นหัวข้อ ที่เหลือเป็นคำอธิบาย
+const card = t => { const [head, ...rest] = t.split('\n'); $('card').hidden = false; $('cardText').textContent = head; $('cardSub').textContent = rest.join('\n'); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -219,7 +278,7 @@ function lockUi(on) { for (const id of ['pick', 'back', 'sort']) $(id).disabled 
 
 // เลือกเพิ่มระหว่างอัปได้ ชุดใหม่ต่อคิวรอชุดก่อนหน้า
 let waiting = [];
-const more = () => waiting.length ? `\nต่อคิวอีก ${waiting.length} ไฟล์` : '';
+const queued = () => waiting.length ? `\nต่อคิวอีก ${waiting.length} ไฟล์` : '';
 async function upload(files) {
   waiting.push(...files);
   if (busy) return say(`รับเพิ่มอีก ${files.length} ไฟล์แล้ว ✓ จะอัปต่อจากชุดนี้`);
@@ -242,7 +301,7 @@ async function upload(files) {
   say('');
   $('bar').hidden = true;
   if (!bad.length) $('queue').textContent = '';
-  card((bad.length ? '' : 'เสร็จแล้ว ✓ ') + `อัปครบ ${ok} · มีแล้วข้าม ${skip} · ไม่สำเร็จ ${bad.length}` +
+  card((bad.length ? `ไม่สำเร็จ ${bad.length} ไฟล์` : 'เสร็จแล้ว ✓') + `\nอัปครบ ${ok} ไฟล์` + (skip ? ` มีอยู่แล้ว ${skip} ไฟล์` : '') +
     (bad.length ? '\nเลือกชุดเดิมอีกครั้งเพื่ออัปต่อ\n' + bad.slice(0, 8).join('\n') : ''));
 }
 
@@ -253,10 +312,11 @@ async function uploadBatch(files, sum) {
   let n = 0, ok = 0;
 
   // ขึ้นทันทีที่เลือกเสร็จ ก่อนเริ่มอ่านรูป
-  card(`เลือกแล้ว ${total} ไฟล์ กำลังเตรียมรูป…`);
+  card(`กำลังเตรียม ${total} ไฟล์…`);
   $('bar').hidden = false;
   $('bar').value = 0;
   $('queue').textContent = '';
+  if ($('list').querySelector('.empty')) $('list').textContent = '';
   const items = files.map(f => {
     const box = add($('queue'), 'div', {});
     return { f, box, label: add(box, 'span', { textContent: 'รอ' }) };
@@ -272,7 +332,7 @@ async function uploadBatch(files, sum) {
       if (r.skip) { sum.skip++; x.label.textContent = 'มีแล้ว ✓'; } else { x.id = r.id; todo.push(x); x.label.textContent = 'รออัป'; }
     } catch (e) { fail(x, e); }
     $('bar').value = ++n / total;
-    card(`เลือกแล้ว ${total} ไฟล์ เตรียมแล้ว ${n}/${total}` + more());
+    card(`กำลังเตรียม ${n}/${total}` + queued());
   });
   await refresh().catch(() => {});
 
@@ -280,7 +340,7 @@ async function uploadBatch(files, sum) {
   const tick = () => {
     const part = [...sent.values()].reduce((a, b) => a + b, 0) / bytes;
     $('bar').value = part;
-    card(`กำลังอัป ${ok}/${todo.length} ไฟล์ (${Math.floor(part * 100)}%)\nอย่าเพิ่งปิดหน้านี้` + more());
+    card(`กำลังอัป ${Math.floor(part * 100)}%\nเสร็จแล้ว ${ok} จาก ${todo.length} ไฟล์ อย่าเพิ่งปิดหน้านี้` + queued());
   };
   if (todo.length) tick();
   await pool(todo, 3, async x => {
@@ -333,13 +393,18 @@ async function refresh() {
   if (!trip || trip.id !== at) return;
   const list = $('list');
   list.textContent = '';
-  if (!items.length) add(list, 'p', { className: 'mute', textContent: 'ยังไม่มีรูปในทริปนี้' });
+  $('count').textContent = items.length ? `${items.length} ไฟล์` : '';
+  if (!items.length && !busy) {
+    const e = add(list, 'div', { className: 'empty' });
+    add(e, 'h2', { textContent: 'ยังไม่มีรูป' });
+    add(e, 'p', { textContent: 'เลือกรูปของคุณ หรือชวนเพื่อนมาใส่ด้วยกัน' });
+  }
   for (const g of groupItems(items)) {
     const when = new Date(g[0].t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
-    add(list, 'h2', { textContent: `${when} · ${g.length} ไฟล์` });
+    add(add(list, 'h2', { className: 'when', textContent: when }), 'small', { textContent: `${g.length} ไฟล์` });
     const grid = add(list, 'div', { className: 'grid' });
     for (const p of g) {
-      const a = add(grid, 'a', { className: p.done ? '' : 'wait', textContent: p.done ? 'เปิดดู' : 'กำลังอัป' });
+      const a = add(grid, 'a', { className: (p.done ? '' : 'wait ') + (/^video/.test(p.type) ? 'video' : ''), textContent: p.done ? 'เปิดดู' : 'กำลังอัป' });
       if (p.done) { a.href = `https://drive.google.com/file/d/${p.fid}/view`; a.target = '_blank'; a.rel = 'noopener'; }
       const pic = p.thumb ? p.id : p.done ? p.fid : null;   // วิดีโอใช้รูปย่อจาก Drive หลังอัปครบ
       if (pic) {
@@ -358,17 +423,25 @@ async function showHome() {
   $('list').textContent = '';
   say('กำลังโหลดทริป…');
   const { trips, google } = await api('trips');
-  $('link').hidden = !!google;
-  $('new').hidden = !google;
+  const none = !trips.length;
+  $('homeTitle').hidden = none;
+  $('hero').hidden = !none;
+  $('hero').querySelector('h1').textContent = google ? 'ยังไม่มีทริป' : 'รวมรูปทริปไว้ที่เดียว';
+  $('hero').querySelector('p').textContent = google ? 'สร้างทริปแรก แล้วชวนเพื่อนมาใส่รูปด้วยกัน'
+    : 'เชื่อม Google Drive ครั้งเดียว รูปจะเก็บใน Drive ของคุณ แอปเห็นเฉพาะไฟล์ที่แอปสร้าง';
+  $('homeBar').hidden = false;
+  $('connect').hidden = !!google;
+  $('add').hidden = !google;
+  $('note').hidden = none || !!google;
   $('account').hidden = !google;
-  $('account').firstChild.textContent = google ? 'ทริปใหม่เก็บใน ' + google : '';
+  $('account').firstChild.textContent = google ? 'เก็บรูปใน ' + google : '';
   $('trips').textContent = '';
   for (const t of trips) {
-    const b = add($('trips'), 'button', { className: 'trip', type: 'button', textContent: t.name });
-    add(b, 'small', { textContent: new Date(t.created).toLocaleDateString('th-TH', { dateStyle: 'medium' }) + (t.mine ? ' · คุณสร้าง' : ' · เพื่อนชวน') });
+    const b = add($('trips'), 'button', { className: 'trip', type: 'button' });
+    add(add(b, 'span', { textContent: t.name }), 'small', { textContent: new Date(t.created).toLocaleDateString('th-TH', { dateStyle: 'medium' }) + (t.mine ? '' : ' · เพื่อนชวน') });
     b.onclick = () => run(() => openTrip(t));
   }
-  if (!trip) say(trips.length ? '' : google ? 'ยังไม่มีทริป ตั้งชื่อแล้วกดสร้างได้เลย' : '');
+  if (!trip) say('');
 }
 
 async function openTrip(t) {
@@ -378,6 +451,7 @@ async function openTrip(t) {
   $('app').hidden = false;
   $('card').hidden = true;
   $('title').textContent = t.name;
+  $('count').textContent = '';
   $('folder').href = 'https://drive.google.com/drive/folders/' + t.folder;
   $('sort').hidden = !t.mine;
   $('list').textContent = '';
@@ -407,16 +481,21 @@ const run = fn => fn().catch(e => say(e.message));
 
 $('new').onsubmit = e => {
   e.preventDefault();
-  const name = $('name').value.trim(), btn = e.target.querySelector('button');
-  if (!name) return say('ใส่ชื่อทริปก่อน');
-  btn.disabled = true;
+  const name = $('name').value.trim();
+  if (!name) return $('name').focus();
+  $('make').close();
+  $('add').disabled = true;
   say('กำลังสร้างทริป…');
   run(async () => {
     const { trip: t } = await api('create', { name });
     $('name').value = '';
     await openTrip(t);
-  }).finally(() => { btn.disabled = false; });
+  }).finally(() => { $('add').disabled = false; });
 };
+$('add').onclick = () => $('make').showModal();
+$('more').onclick = () => $('menu').showModal();
+$('menu').onclick = () => $('menu').close();      // กดรายการไหนหรือพื้นหลังก็ปิด
+for (const id of ['make', 'tip']) $(id).onclick = e => { if (e.target === $(id)) $(id).close(); };
 $('back').onclick = () => run(showHome);
 $('sort').onclick = () => run(organize);
 $('invite').onclick = () => {
@@ -426,7 +505,7 @@ $('invite').onclick = () => {
 // ระหว่างที่มือถือเตรียมรูป (เช่นดึงจาก iCloud) เบราว์เซอร์ยังไม่บอกอะไร จึงขึ้นสถานะไว้ก่อน
 function openPicker() {
   if (busy) return $('file').click();      // กำลังอัปอยู่ ไม่ทับสถานะเดิม
-  card('กำลังรอรูปจากมือถือ…\nเลือกเสร็จแล้วรอสักครู่ ถ้าเลือกหลายรูปอาจใช้เวลาหน่อย');
+  card('กำลังรอรูปจากมือถือ…\nกด ✓ ครั้งเดียวแล้วรอ เลือกเยอะจะนานหน่อย');
   $('queue').textContent = '';
   $('bar').hidden = false;
   $('bar').removeAttribute('value');
@@ -435,7 +514,7 @@ function openPicker() {
 // iPhone แปลงไฟล์ก่อนส่งเป็นค่าเริ่มต้น เว็บสั่งปิดเองไม่ได้ จึงต้องบอกวิธีตั้ง
 const IOS = /iPhone|iPad/.test(navigator.userAgent);
 $('how').hidden = !IOS;
-$('how').onclick = e => { e.preventDefault(); $('tip').showModal(); };
+$('how').onclick = () => $('tip').showModal();
 $('pick').onclick = () => { if (!IOS || store.get('tip')) openPicker(); else $('tip').showModal(); };
 $('tipGo').onclick = () => { store.set('tip', '1'); $('tip').close(); openPicker(); };
 $('file').addEventListener('cancel', () => { if (!busy) $('card').hidden = true; });
